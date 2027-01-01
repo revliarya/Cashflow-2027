@@ -42,6 +42,11 @@ button{cursor:pointer}.primary{background:var(--accent);color:var(--on);border-c
 #saldo{color:#fff;font-size:30px}
 @media (max-width:620px){#ring .stats{grid-template-columns:1fr 1fr}}
 #ring .meter{background:#1f3a66}#ring .meter i{background:#7db4ff}
+#ring .stats{grid-template-columns:repeat(3,1fr)}#ring .stats>div:first-child{grid-column:auto}
+@media (max-width:620px){#ring .stats{grid-template-columns:1fr 1fr}#ring .stats>div:last-child{grid-column:1/-1}}
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.rhead h2{margin:0}
+.rk{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:8px;width:100%;padding:10px 4px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+.rk span:first-child{text-align:left}.rk.on{background:#0d1a33}div.rk.h{color:var(--mute);font-size:12px}div.rk.t{font-weight:600}
 </style>
 <main>
 <header><h1>Buku kas pribadi</h1><div class="head"><button type="button" id="lang"></button><input type="month" id="bulan" aria-label="Pilih bulan"></div></header>
@@ -70,7 +75,6 @@ button{cursor:pointer}.primary{background:var(--accent);color:var(--on);border-c
 
 <section class="card" id="ring">
   <div class="stats">
-    <div><span class="mute">Saldo total</span><b id="saldo"></b></div>
     <div><span class="mute">Masuk bulan ini</span><b class="in" id="masuk"></b></div>
     <div><span class="mute">Keluar bulan ini</span><b class="out" id="keluar"></b></div>
     <div><span class="mute">Pemasukan terpakai</span><b id="pakai"></b></div>
@@ -83,6 +87,8 @@ button{cursor:pointer}.primary{background:var(--accent);color:var(--on);border-c
 <section class="card"><h2>Budget bulanan</h2>
 <form id="fbud" class="row" style="margin-top:0"><select id="bkat" aria-label="Kategori budget"></select><input id="bnom" inputmode="text" placeholder="Batas, misal 1,5jt" aria-label="Batas budget"><button>Set budget</button></form>
 <div class="mute" id="binfo" role="status" style="margin-top:8px">Isi 0 buat hapus budget.</div><div id="blist"></div></section>
+
+<section class="card"><div class="rhead"><h2 id="rjudul">Rekap per bulan</h2><select id="rthn" aria-label="Tahun"></select></div><div id="rekap"></div></section>
 
 <div class="two">
   <section class="card"><h2>Pengeluaran per kategori</h2><div id="dOut"></div></section>
@@ -260,6 +266,26 @@ function donut(el,list){
     const i=document.createElement("i");i.style.background=color(c);r.append(i);
     [cn(c),rp(v),(v/total*100).toFixed(1).replace(".",L(",","."))+"%"].forEach(x=>{const s=document.createElement("span");s.textContent=x;r.append(s)});el.append(r)});
 }
+const pendek=n=>n>=1e6?(n/1e6).toLocaleString(L("id-ID","en-GB"),{maximumFractionDigits:1})+L(" jt"," M"):n>=1e3?(n/1e3).toLocaleString(L("id-ID","en-GB"),{maximumFractionDigits:1})+L(" rb"," K"):String(n);
+function rekap(all){
+  const pick=$("bulan").value.slice(0,4),sel=$("rthn");
+  const years=[...new Set([...all.map(t=>t.d.slice(0,4)),pick])].sort().reverse();
+  const y=years.includes(sel.value)?sel.value:pick;
+  sel.textContent="";years.forEach(v=>sel.append(new Option(v,v)));sel.value=y;
+  const box=$("rekap");box.textContent="";
+  const row=(tag,cls,cells)=>{const r=document.createElement(tag);r.className="rk "+cls;cells.forEach(([x,c])=>{const e=document.createElement("span");e.textContent=x;if(c)e.className=c;r.append(e)});box.append(r);return r};
+  row("div","h",[[L("Bulan","Month")],[L("Masuk","Income")],[L("Keluar","Expense")]]);
+  let ti=0,to=0;
+  for(let i=1;i<=12;i++){
+    const k=y+"-"+String(i).padStart(2,"0"),l=all.filter(t=>t.d.startsWith(k));if(!l.length)continue;
+    const inn=l.filter(t=>isIn(t.c)).reduce((a,t)=>a+t.n,0),out=l.filter(t=>!isIn(t.c)).reduce((a,t)=>a+t.n,0);ti+=inn;to+=out;
+    const r=row("button",k===$("bulan").value?"on":"",[[new Date(+y,i-1,1).toLocaleDateString(L("id-ID","en-GB"),{month:"long"})],[pendek(inn),"in"],[pendek(out),"out"]]);
+    r.type="button";r.onclick=()=>{$("bulan").value=k;render();$("ring").scrollIntoView({behavior:"smooth"})};
+  }
+  if(ti||to)row("div","t",[[L("Total","Total")],[pendek(ti),"in"],[pendek(to),"out"]]);
+  else{const e=document.createElement("div");e.className="mute";e.textContent=L("Belum ada data di tahun ini.","No data for this year.");box.append(e)}
+}
+$("rthn").onchange=()=>render();
 function render(){
   catList();
   const m=$("bulan").value||iso(new Date()).slice(0,7),demo=!S.tx.length,all=demo?sample(m):S.tx;
@@ -267,12 +293,12 @@ function render(){
   const cur=all.filter(t=>t.d.startsWith(m));
   const add=(l,f)=>l.filter(f).reduce((a,t)=>a+t.n,0);
   const inn=add(cur,t=>isIn(t.c)),out=add(cur,t=>!isIn(t.c));
-  $("saldo").textContent=rp(add(all,t=>isIn(t.c))-add(all,t=>!isIn(t.c)));
   $("masuk").textContent=rp(inn);$("keluar").textContent=rp(out);
   $("pakai").textContent=inn?Math.round(out/inn*100)+"%":"–";
   $("meter").style.width=Math.min(100,inn?out/inn*100:0)+"%";
   $("meter").style.background=out>inn&&inn?"var(--out)":"var(--accent)";
   budgets(demo?[]:cur);
+  rekap(all);
   $("remind").hidden=demo||Date.now()-(S.backup||S.since||Date.now())<7*864e5;
   donut($("dOut"),cur.filter(t=>!isIn(t.c)));donut($("dIn"),cur.filter(t=>isIn(t.c)));
   const [y,mo]=m.split("-").map(Number),months=[];
@@ -344,9 +370,9 @@ function applyLang(){
   txt(q("#fkat .primary"),"Tambah","Add");
   txt($("kinfo"),"Kata kunci boleh dikosongin, dipisah spasi.","Keywords are optional, separated by spaces.");
   $("banner").innerHTML=L("Yang tampil di bawah ini <b>data contoh</b>. Hilang sendiri setelah transaksi pertama lo.","What you see below is <b>sample data</b>. It disappears after your first transaction.");
-  const st=all(".stats span");[["Saldo total","Total balance"],["Masuk bulan ini","Income this month"],["Keluar bulan ini","Spent this month"],["Pemasukan terpakai","Income used"]].forEach((w,i)=>txt(st[i],...w));
+  const st=all(".stats span");[["Masuk bulan ini","Income this month"],["Keluar bulan ini","Spent this month"],["Pemasukan terpakai","Income used"]].forEach((w,i)=>txt(st[i],...w));
   $("remind").firstChild.textContent=L("Udah lebih dari 7 hari belum backup. ","No backup in over 7 days. ");
-  const h=all("h2");[["Budget bulanan","Monthly budget"],["Pengeluaran per kategori","Spending by category"],["Pemasukan per kategori","Income by category"],["6 bulan terakhir","Last 6 months"],["Transaksi bulan ini","This month's transactions"],["Backup","Backup"]].forEach((w,i)=>txt(h[i],...w));
+  const h=all("h2:not(#rjudul)");txt($("rjudul"),"Rekap per bulan","Monthly summary");attr($("rthn"),"aria-label","Tahun","Year");[["Budget bulanan","Monthly budget"],["Pengeluaran per kategori","Spending by category"],["Pemasukan per kategori","Income by category"],["6 bulan terakhir","Last 6 months"],["Transaksi bulan ini","This month's transactions"],["Backup","Backup"]].forEach((w,i)=>txt(h[i],...w));
   attr($("bkat"),"aria-label","Kategori budget","Budget category");attr($("bnom"),"placeholder","Batas, misal 1,5jt","Limit, e.g. 1.5jt");
   txt(q("#fbud button"),"Set budget","Set budget");txt($("binfo"),"Isi 0 buat hapus budget.","Enter 0 to remove a budget.");
   const lg=all("#bars ~ div span.in, #bars ~ div span.out");txt(lg[0],"■ Masuk","■ Income");txt(lg[1],"■ Keluar","■ Expense");
