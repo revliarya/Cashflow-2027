@@ -104,6 +104,7 @@ button{cursor:pointer}.primary{background:var(--accent);color:var(--on);border-c
 <div class="mute">Data cuma tersimpan di browser ini. Download backup rutin, biar aman.</div>
 <div class="row"><button type="button" id="exp">Download backup</button><button type="button" id="imp">Import backup</button><input type="file" id="file" accept=".json,application/json" hidden></div>
 <div class="mute" id="bkinfo" role="status" style="margin-top:8px"></div></section>
+<div class="mute" style="text-align:center"><button type="button" id="upd" hidden></button><div id="ver" role="status" style="margin-top:6px"></div></div>
 </main>
 <script>
 const OUT={
@@ -298,7 +299,7 @@ function render(){
   $("meter").style.width=Math.min(100,inn?out/inn*100:0)+"%";
   $("meter").style.background=out>inn&&inn?"var(--out)":"var(--accent)";
   budgets(demo?[]:cur);
-  rekap(all);
+  rekap(demo?[]:all);
   $("remind").hidden=demo||Date.now()-(S.backup||S.since||Date.now())<7*864e5;
   donut($("dOut"),cur.filter(t=>!isIn(t.c)));donut($("dIn"),cur.filter(t=>isIn(t.c)));
   const [y,mo]=m.split("-").map(Number),months=[];
@@ -355,6 +356,7 @@ $("fkat").addEventListener("submit",e=>{
   S.custom.push(c);save();fillSelect();$("kat").value=c.name;manual=false;render();
   $("knama").value="";$("kkata").value="";$("kinfo").textContent=L("Kategori "+c.name+" ditambahkan.","Category "+c.name+" added.");
 });
+const APP_VER=13;
 function applyLang(){
   const q=x=>document.querySelector(x),all=x=>document.querySelectorAll(x);
   const txt=(e,id,en)=>{e.textContent=L(id,en)},attr=(e,a,id,en)=>e.setAttribute(a,L(id,en));
@@ -379,7 +381,19 @@ function applyLang(){
   txt($("exp").closest("section").querySelector(".mute"),"Data cuma tersimpan di browser ini. Download backup rutin, biar aman.","Data is stored only in this browser. Download backups regularly.");
   txt($("exp"),"Download backup","Download backup");txt($("exp2"),"Download backup","Download backup");txt($("imp"),"Import backup","Import backup");
   $("bkinfo").textContent="";
+  $("upd").textContent=L("Update app","Update app");$("ver").textContent=L("Versi ","Version ")+APP_VER;
 }
+// tombol update hanya untuk versi yang di-hosting sendiri
+$("upd").hidden=!!window.claude||!location.protocol.startsWith("http");
+$("upd").onclick=async()=>{
+  $("ver").textContent=L("Ngecek versi terbaru...","Checking for a new version...");
+  try{
+    const res=await fetch(location.pathname,{cache:"reload"});if(!res.ok)throw 0;
+    const m=(await res.text()).match(/const APP_VER=(\d+);/);
+    if(m&&+m[1]>APP_VER)location.reload();
+    else $("ver").textContent=L("Udah paling baru. Versi ","You're up to date. Version ")+APP_VER;
+  }catch(e){$("ver").textContent=L("Gagal ngecek. Cek internet lalu coba lagi.","Couldn't check. Check your connection and try again.")}
+};
 $("lang").onclick=()=>{S.lang=S.lang==="en"?"id":"en";save();stopEdit();applyLang();fillSelect();render()};
 S.custom=S.custom.filter(addCat);
 if(S.tx.some(t=>t.c==="Makan & Minum")||S.budget["Makan & Minum"]||Object.values(S.learn).includes("Makan & Minum")){migrate(S);save()}
