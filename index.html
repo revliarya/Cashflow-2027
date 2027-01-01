@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
 /* layout: ringkasan, input sekali ketik, dua grafik, daftar transaksi */
-:root{--bg:#050506;--card:#0d0d0f;--fg:#e8eeff;--mute:#95959f;--line:#222226;--accent:#2e86ff;--neon:#00f0ff;--on:#fff;--in:#3dffb0;--out:#ff5c93;
+:root{--bg:#050506;--card:#0d0d0f;--fg:#e8eeff;--mute:#95959f;--line:#1c2433;--accent:#2f6fe4;--on:#fff;--in:#7db4ff;--out:#f0808a;
 --d:'Space Grotesk',system-ui,sans-serif;--b:Inter,system-ui,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--b);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
@@ -36,14 +36,12 @@ button{cursor:pointer}.primary{background:var(--accent);color:var(--on);border-c
 .tx button{padding:4px 10px;font-size:13px}.act{display:flex;gap:4px}#remind{border-color:var(--out)}.bg{margin-top:10px}.bg .meter{margin-top:4px}
 #banner{border-style:dashed}
 @media (max-width:620px){.two{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
-h1{color:#fff;text-shadow:0 0 6px #4da3ff,0 0 18px #2e86ff}
-#form{border-color:#2e86ff;box-shadow:0 0 14px #2e86ff66}
-#teks:focus{outline:none;border-color:var(--neon);box-shadow:0 0 0 3px #22e4ff33}
-.primary{box-shadow:0 0 8px #2e86ff,0 0 20px #2e86ff88}
-#saldo{color:var(--neon);text-shadow:0 0 6px #00f0ffcc,0 0 18px #00f0ff88}
-.meter i{background:var(--accent);box-shadow:0 0 8px var(--accent),0 0 16px var(--accent)}
-.donut{filter:drop-shadow(0 0 8px #2e86ffaa)}
-.head{display:flex;gap:8px;flex-wrap:wrap}#lang{font-weight:600;border-color:var(--accent)}
+#teks:focus{outline:none;border-color:var(--accent)}
+#ring{background:#0d1a33;border-color:#1f3a66}
+#ring .stats{grid-template-columns:repeat(3,1fr)}#ring .stats>div:first-child{grid-column:1/-1}
+#saldo{color:#fff;font-size:30px}
+@media (max-width:620px){#ring .stats{grid-template-columns:1fr 1fr}}
+#ring .meter{background:#1f3a66}#ring .meter i{background:#7db4ff}
 </style>
 <main>
 <header><h1>Buku kas pribadi</h1><div class="head"><button type="button" id="lang"></button><input type="month" id="bulan" aria-label="Pilih bulan"></div></header>
@@ -70,7 +68,7 @@ h1{color:#fff;text-shadow:0 0 6px #4da3ff,0 0 18px #2e86ff}
 
 <div class="card mute" id="banner">Yang tampil di bawah ini <b>data contoh</b>. Hilang sendiri setelah transaksi pertama lo.</div>
 
-<section class="card">
+<section class="card" id="ring">
   <div class="stats">
     <div><span class="mute">Saldo total</span><b id="saldo"></b></div>
     <div><span class="mute">Masuk bulan ini</span><b class="in" id="masuk"></b></div>
@@ -116,7 +114,7 @@ const OUT={
 "Nabung & Investasi":"nabung,tabungan,investasi,reksadana,saham,emas,deposito,crypto,saving,savings,investment,stocks,gold",
 "Lainnya":""};
 const IN={"Gaji":"gaji,gajian,salary,upah,paycheck","Bonus":"bonus,thr,insentif","Freelance":"freelance,proyek,project,jualan,komisi,honor","Pemasukan lain":"dapat,terima,refund,cashback,bunga,hadiah,transferan,income,received"};
-const COL=["#2f7bff","#22e4ff","#a970ff","#3dffb0","#ffd23f","#ff5c93","#ff8a3d","#7cff5c","#6f8bff","#ff6bf0","#00c2a8","#c9d4ff","#8b93a7"];
+const COL=["#3b7ddd","#2fb7a8","#e3b341","#e0676f","#9b74d9","#e8894a","#5fae5a","#d96ba8","#5ac1e0","#a7794f","#b9c24a","#8b93a7","#6a6fd6"];
 const KEY="bukukas-v1";
 const $=id=>document.getElementById(id);
 const rp=n=>(n<0?"-":"")+"Rp"+Math.abs(Math.round(n)).toLocaleString("id-ID");
